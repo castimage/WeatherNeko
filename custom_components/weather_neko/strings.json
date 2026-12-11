@@ -1,0 +1,53 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "WeatherNeko",
+        "description": "输入城市名称，或直接输入 9 位天气城市码。",
+        "data": {
+          "city": "城市"
+        },
+        "data_description": {
+          "city": "例如 北京、海淀，或 101010100。"
+        }
+      },
+      "pick": {
+        "title": "选择城市",
+        "description": "选择一个匹配的天气城市。",
+        "data": {
+          "city_code": "城市"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "无法连接 weather.com.cn，请稍后重试。",
+      "invalid_city": "请输入城市名称或 9 位城市码。",
+      "invalid_code": "所选城市已失效，请重新搜索。",
+      "no_results": "没有找到匹配的城市。"
+    },
+    "abort": {
+      "already_configured": "该城市已经配置。"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "WeatherNeko 选项",
+        "data": {
+          "scan_interval": "刷新间隔（分钟）",
+          "include_subregions": "包含下级行政区预警",
+          "fetch_details": "获取预警详情",
+          "max_alerts": "最多预警数量",
+          "forecast_days": "日预报天数"
+        },
+        "data_description": {
+          "scan_interval": "5 到 120 分钟，默认 10 分钟。",
+          "include_subregions": "关闭后只显示本级及上级发布的预警。",
+          "fetch_details": "关闭后只使用预警列表中的标题与级别。",
+          "max_alerts": "1 到 50 条，按级别和发布时间排序。",
+          "forecast_days": "1 到 5 天。"
+        }
+      }
+    }
+  }
+}

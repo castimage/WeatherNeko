@@ -1,0 +1,13 @@
+{
+  "domain": "weather_neko",
+  "name": "WeatherNeko",
+  "codeowners": ["@castimage"],
+  "config_flow": true,
+  "dependencies": [],
+  "documentation": "https://github.com/castimage/WeatherNeko",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/castimage/WeatherNeko/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

@@ -1,0 +1,53 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "WeatherNeko",
+        "description": "Enter a city name or a nine-digit weather city code.",
+        "data": {
+          "city": "City"
+        },
+        "data_description": {
+          "city": "For example Beijing, Haidian, or 101010100."
+        }
+      },
+      "pick": {
+        "title": "Choose a city",
+        "description": "Select one matching weather city.",
+        "data": {
+          "city_code": "City"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Could not reach weather.com.cn. Try again later.",
+      "invalid_city": "Enter a city name or a nine-digit city code.",
+      "invalid_code": "The selected city is no longer available. Search again.",
+      "no_results": "No matching city was found."
+    },
+    "abort": {
+      "already_configured": "This city is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "WeatherNeko options",
+        "data": {
+          "scan_interval": "Refresh interval (minutes)",
+          "include_subregions": "Include subregion alarms",
+          "fetch_details": "Fetch alarm details",
+          "max_alerts": "Maximum alarms",
+          "forecast_days": "Daily forecast days"
+        },
+        "data_description": {
+          "scan_interval": "5 to 120 minutes, default 10.",
+          "include_subregions": "When disabled, only local and parent alarms are shown.",
+          "fetch_details": "When disabled, only list titles and levels are used.",
+          "max_alerts": "1 to 50, sorted by severity and issue time.",
+          "forecast_days": "1 to 5 days."
+        }
+      }
+    }
+  }
+}

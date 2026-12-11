@@ -1,0 +1,17 @@
+homeassistant:
+  name: WeatherNeko Dev
+  latitude: 39.9042
+  longitude: 116.4074
+  elevation: 43
+  unit_system: metric
+  time_zone: Asia/Shanghai
+  currency: CNY
+  country: CN
+  language: zh-Hans
+
+default_config:
+
+logger:
+  default: warning
+  logs:
+    custom_components.weather_neko: debug
