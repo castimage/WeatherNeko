@@ -5,7 +5,7 @@
 - Home Assistant 自定义集成，domain `weather_neko`，HACS 自定义仓库安装。
 - 数据来自 `weather.com.cn` 页面与 JSON 接口，无官方 API；解析器必须容忍字段缺失和页面改版。
 - 开发项目 `F:\WeatherNeko`，测试项目 `F:\WeatherNekoTest`，conda 环境 `hacs-dev`（HA 2026.12.2）。
-- 一个城市一个 config entry；主实体 weather；每条预警一个动态 sensor。
+- 一个城市或区县一个 config entry；主实体 weather；每条预警一个动态 sensor。
 - 深度使用站点数据：实况、5 天日预报、3 小时预报、30 项生活指数、24 小时观测统计、AQI/PM2.5/降水/限行、全国预警列表与详情。
 - 行政区划库裁剪到省/市/县三级，随集成打包；预警按行政编码层级匹配。
 - 提交由用户手动完成；完成到可提交阶段输出改动摘要。

@@ -1,6 +1,10 @@
 {
   "domain": "weather_neko",
   "name": "WeatherNeko",
+  "categories": [
+    "weather_alerts.forecasts",
+    "weather_alerts.public_warnings"
+  ],
   "codeowners": ["@castimage"],
   "config_flow": true,
   "dependencies": [],

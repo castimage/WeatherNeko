@@ -51,6 +51,26 @@ def normalize_name(name: str | None) -> str:
     return text
 
 
+def search_name_variants(query: str) -> tuple[str, ...]:
+    """Return search terms for a name with optional administrative suffixes."""
+    text = re.sub(r"\s+", "", query or "")
+    if not text:
+        return ()
+    variants = [text]
+    normalized = normalize_name(text)
+    if len(normalized) >= 2 and normalized not in variants:
+        variants.append(normalized)
+    parts = re.split(
+        r"(?:维吾尔自治区|壮族自治区|回族自治区|特别行政区|自治区|自治州|"
+        r"自治县|自治旗|地区|省|市|区|县|旗|盟)",
+        text,
+    )
+    tail = next((part for part in reversed(parts) if part), "")
+    if len(tail) >= 2 and tail not in variants:
+        variants.append(tail)
+    return tuple(variants)
+
+
 def digits_only(value: str | None) -> str:
     """Return the leading digit run of a code-like string."""
     if not value:

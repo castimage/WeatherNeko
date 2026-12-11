@@ -1,6 +1,6 @@
 # WeatherNeko
 
-Home Assistant 天气集成，数据来自 [weather.com.cn](https://www.weather.com.cn)。一个城市一个配置条目，提供天气实体和按预警动态生成的传感器。
+Home Assistant 天气集成，数据来自 [weather.com.cn](https://www.weather.com.cn)。一个城市或区县一个配置条目，提供天气实体和按预警动态生成的传感器。
 
 ## 功能
 
@@ -9,7 +9,7 @@ Home Assistant 天气集成，数据来自 [weather.com.cn](https://www.weather.
 - 生活指数：30 项指数以 `life_indices` 属性暴露。
 - 24 小时观测：3 小时温度变化、24 小时最高/最低温。
 - 预警：按行政区划层级过滤，每条预警一个动态 `sensor`，包含级别、类型、发布时间、结束时间、正文和详情链接。
-- 城市搜索：支持中文名、拼音和 9 位天气城市码。
+- 城市/区县搜索：支持中文名、带“区/县”后缀的名称、拼音和 9 位天气城市码。
 
 ## 安装
 
@@ -19,11 +19,15 @@ Home Assistant 天气集成，数据来自 [weather.com.cn](https://www.weather.
 2. 添加 `https://github.com/castimage/WeatherNeko`，类别选“集成”。
 3. 下载 `WeatherNeko`，重启 Home Assistant。
 4. 设置 → 设备与服务 → 添加集成 → 搜索 `WeatherNeko`。
-5. 输入城市名（如 `北京`、`海淀`）或 9 位城市码（如 `101010100`），选择结果。
+5. 输入城市、区县名（如 `北京`、`海淀区`、`宁武县`）或 9 位城市码（如 `101010200`），选择结果。
 
 ### 手动安装
 
 把 `custom_components/weather_neko` 复制到 Home Assistant 配置目录的 `custom_components/` 下，重启，然后按上面的步骤添加集成。
+
+### 发布前
+
+GitHub 仓库需要填写 description、启用 Issues，并添加至少一个 topic（如 `home-assistant`、`hacs`、`weather`、`integration`）；HACS action 会检查这些仓库设置。私有仓库还需确保 HACS 的 GitHub 授权能访问该仓库。
 
 ## 配置项
 
@@ -37,8 +41,8 @@ Home Assistant 天气集成，数据来自 [weather.com.cn](https://www.weather.
 
 ## 实体
 
-- `weather.<城市>`：天气实体，支持日预报和 3 小时预报。
-- `sensor.<城市>_<类型>_<级别>`：每条当前预警一个，状态为预警级别（蓝色/黄色/橙色/红色/白色），属性包含正文、发布时间、结束时间、发布机构区域和详情链接。
+- `weather.<地区>`：天气实体，支持日预报和 3 小时预报。
+- `sensor.<地区>_<类型>_<级别>`：每条当前预警一个，状态为预警级别（蓝色/黄色/橙色/红色/白色），属性包含正文、发布时间、结束时间、发布机构区域和详情链接。
 
 预警实体随预警出现和解除自动创建、删除。显示名称使用中文，实体 ID 由显示名称生成；唯一 ID 由城市码和预警编号组成，预警更新会生成新编号并替换旧实体。
 

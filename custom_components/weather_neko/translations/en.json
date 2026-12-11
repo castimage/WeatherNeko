@@ -3,30 +3,30 @@
     "step": {
       "user": {
         "title": "WeatherNeko",
-        "description": "Enter a city name or a nine-digit weather city code.",
+        "description": "Enter a city, district, or county name, or a nine-digit weather city code.",
         "data": {
-          "city": "City"
+          "city": "City or district"
         },
         "data_description": {
-          "city": "For example Beijing, Haidian, or 101010100."
+          "city": "For example Beijing, Haidian District, Ningwu County, or 101010200."
         }
       },
       "pick": {
-        "title": "Choose a city",
-        "description": "Select one matching weather city.",
+        "title": "Choose a location",
+        "description": "Select one matching weather city, district, or county.",
         "data": {
-          "city_code": "City"
+          "city_code": "City or district"
         }
       }
     },
     "error": {
       "cannot_connect": "Could not reach weather.com.cn. Try again later.",
-      "invalid_city": "Enter a city name or a nine-digit city code.",
-      "invalid_code": "The selected city is no longer available. Search again.",
-      "no_results": "No matching city was found."
+      "invalid_city": "Enter a city, district, or county name or a nine-digit city code.",
+      "invalid_code": "The selected location is no longer available. Search again.",
+      "no_results": "No matching city, district, or county was found."
     },
     "abort": {
-      "already_configured": "This city is already configured."
+      "already_configured": "This location is already configured."
     }
   },
   "options": {

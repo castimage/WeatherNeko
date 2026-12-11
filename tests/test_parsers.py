@@ -4,6 +4,7 @@ from pathlib import Path
 from custom_components.weather_neko.admin import (
     AdminIndex,
     alarm_matches,
+    search_name_variants,
 )
 from custom_components.weather_neko.parsers import (
     condition_from_code,
@@ -139,6 +140,13 @@ def test_parse_city_search_filters_non_city() -> None:
     assert len(cities) == 1
     assert cities[0].code == "101010100"
     assert cities[0].province == "北京"
+
+
+def test_search_name_variants_for_county_and_district() -> None:
+    assert search_name_variants("海淀区") == ("海淀区", "海淀")
+    assert search_name_variants("宁武县") == ("宁武县", "宁武")
+    assert search_name_variants("北京市海淀区")[-1] == "海淀"
+    assert search_name_variants("101010200") == ("101010200",)
 
 
 def test_admin_lookup_municipality() -> None:

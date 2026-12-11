@@ -3,30 +3,30 @@
     "step": {
       "user": {
         "title": "WeatherNeko",
-        "description": "输入城市名称，或直接输入 9 位天气城市码。",
+        "description": "输入城市、区县名称，或直接输入 9 位天气城市码。",
         "data": {
-          "city": "城市"
+          "city": "城市/区县"
         },
         "data_description": {
-          "city": "例如 北京、海淀，或 101010100。"
+          "city": "例如 北京、海淀区、宁武县，或 101010200。"
         }
       },
       "pick": {
-        "title": "选择城市",
-        "description": "选择一个匹配的天气城市。",
+        "title": "选择地区",
+        "description": "选择一个匹配的天气城市或区县。",
         "data": {
-          "city_code": "城市"
+          "city_code": "城市/区县"
         }
       }
     },
     "error": {
       "cannot_connect": "无法连接 weather.com.cn，请稍后重试。",
-      "invalid_city": "请输入城市名称或 9 位城市码。",
-      "invalid_code": "所选城市已失效，请重新搜索。",
-      "no_results": "没有找到匹配的城市。"
+      "invalid_city": "请输入城市、区县名或 9 位城市码。",
+      "invalid_code": "所选地区已失效，请重新搜索。",
+      "no_results": "没有找到匹配的城市或区县。"
     },
     "abort": {
-      "already_configured": "该城市已经配置。"
+      "already_configured": "该地区已经配置。"
     }
   },
   "options": {

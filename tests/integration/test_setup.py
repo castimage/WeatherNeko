@@ -16,6 +16,7 @@ from custom_components.weather_neko.models import (
     WeatherNekoData,
     WeatherSnapshot,
 )
+from custom_components.weather_neko.spider import WeatherNekoClient
 
 TZ = timezone(timedelta(hours=8))
 NOW = datetime(2026, 12, 11, 18, 0, tzinfo=TZ)
@@ -166,6 +167,29 @@ async def test_setup_creates_weather_and_alarm_sensor(hass):
     await hass.async_block_till_done()
 
 
+async def test_city_search_retries_district_without_suffix(monkeypatch):
+    client = WeatherNekoClient()
+    calls: list[str] = []
+
+    async def fake_get(url, params=None):
+        calls.append(params["cityname"])
+        if params["cityname"] == "海淀区":
+            return "null"
+        return (
+            '([{"ref":"101010200~beijing~海淀~Haidian~海淀~Haidian~'
+            '10~100080~HD~北京"}])'
+        )
+
+    monkeypatch.setattr(client, "_get", fake_get)
+    try:
+        results = await client.async_search_city("海淀区")
+    finally:
+        await client.close()
+
+    assert calls == ["海淀区", "海淀"]
+    assert results[0].code == "101010200"
+
+
 async def test_config_flow_creates_entry(hass):
     with patch(
         "custom_components.weather_neko.spider.WeatherNekoClient.async_search_city",
@@ -195,6 +219,36 @@ async def test_config_flow_creates_entry(hass):
     entries = hass.config_entries.async_entries(DOMAIN)
     assert len(entries) == 1
     assert entries[0].data["admin_code"] == "11"
+
+
+async def test_config_flow_creates_district_entry(hass):
+    with patch(
+        "custom_components.weather_neko.spider.WeatherNekoClient.async_search_city",
+        new=AsyncMock(
+            return_value=(CityResult(code="101010200", name="海淀", province="北京"),)
+        ),
+    ):
+        result = await hass.config_entries.flow.async_init(
+            DOMAIN,
+            context={"source": "user"},
+        )
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"],
+            {"city": "海淀区"},
+        )
+        assert result["type"] == "form"
+
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"],
+            {"city_code": "101010200"},
+        )
+        assert result["type"] == "create_entry"
+        assert result["title"] == "海淀"
+
+    entries = hass.config_entries.async_entries(DOMAIN)
+    assert len(entries) == 1
+    assert entries[0].data["city_code"] == "101010200"
+    assert entries[0].data["admin_code"] == "110108"
 
 
 async def test_options_flow_reloads(hass):

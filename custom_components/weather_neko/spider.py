@@ -10,7 +10,7 @@ from typing import Any, Self
 
 import httpx
 
-from .admin import AdminIndex, alarm_matches
+from .admin import AdminIndex, alarm_matches, search_name_variants
 from .const import (
     ALARM_LIST_URL,
     FORECAST_URL,
@@ -101,9 +101,13 @@ class WeatherNekoClient:
         ) from last_error
 
     async def async_search_city(self, query: str) -> tuple[CityResult, ...]:
-        """Search cities by name or code."""
-        text = await self._get(SEARCH_URL, params={"cityname": query})
-        return parse_city_search(text)
+        """Search cities by name or code, including county and district names."""
+        for candidate in search_name_variants(query):
+            text = await self._get(SEARCH_URL, params={"cityname": candidate})
+            results = parse_city_search(text)
+            if results:
+                return results
+        return ()
 
     async def async_fetch_current(
         self,
