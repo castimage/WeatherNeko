@@ -49,7 +49,7 @@
           "max_alerts": "1 to 50, sorted by severity and issue time.",
           "alarm_levels": "Create sensors only for the selected levels. Clear all to create no alarm sensors.",
           "alarm_types": "Comma-separated type names, matched against the type name or title. Leave empty for all types.",
-          "forecast_days": "1 to 5 days."
+          "forecast_days": "1 to 15 days."
         }
       }
     }

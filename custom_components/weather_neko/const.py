@@ -21,18 +21,20 @@ DEFAULT_SCAN_INTERVAL = 10
 DEFAULT_INCLUDE_SUBREGIONS = True
 DEFAULT_FETCH_DETAILS = True
 DEFAULT_MAX_ALERTS = 20
-DEFAULT_FORECAST_DAYS = 5
+DEFAULT_FORECAST_DAYS = 7
 DEFAULT_ALARM_TYPES = ""
 
 MIN_SCAN_INTERVAL = 5
 MAX_SCAN_INTERVAL = 120
-MAX_FORECAST_DAYS = 5
+MAX_FORECAST_DAYS = 15
 MAX_ALERTS_LIMIT = 50
 
 BASE_URL = "https://www.weather.com.cn"
 SK_URL = "https://d1.weather.com.cn/sk_2d/{code}.html"
 INDEX_URL = "https://d1.weather.com.cn/weather_index/{code}.html"
 FORECAST_URL = "https://www.weather.com.cn/weather/{code}.shtml"
+DAILY_FORECAST_URL = "https://d1.weather.com.cn/weixinfc/{code}.html"
+HOURLY_FORECAST_URL = "https://d1.weather.com.cn/wap_180h/{code}.html"
 ALARM_LIST_URL = "https://product.weather.com.cn/alarm/grepalarm_cn.php"
 ALARM_DETAIL_URL = "https://product.weather.com.cn/alarm/webdata/{name}"
 SEARCH_URL = "https://toy1.weather.com.cn/search"

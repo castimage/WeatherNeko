@@ -111,6 +111,19 @@ def _parse_timestamp(value: Any, tz: tzinfo | None = None) -> datetime | None:
     return None
 
 
+def _parse_compact_datetime(value: Any, now: datetime) -> datetime | None:
+    """Parse the compact local timestamps used by fc180."""
+    text = _clean_text(value)
+    if not text:
+        return None
+    for fmt in ("%Y%m%d%H%M", "%Y%m%d%H"):
+        try:
+            return datetime.strptime(text, fmt).replace(tzinfo=now.tzinfo)
+        except ValueError:
+            continue
+    return None
+
+
 def _parse_observed_at(
     date_text: str | None,
     time_text: str | None,
@@ -211,7 +224,7 @@ def parse_daily_forecast(
     items: list[Any],
     now: datetime,
 ) -> tuple[DailyForecast, ...]:
-    """Parse the five-day fc list."""
+    """Parse a daily fc list, dropping past days and de-duplicating dates."""
     result: dict[date, DailyForecast] = {}
     for item in items:
         if not isinstance(item, dict):
@@ -233,6 +246,8 @@ def parse_daily_forecast(
                 day = day.replace(year=now.year - 1)
             except ValueError:
                 continue
+        if day < now.date():
+            continue
         if day in result:
             continue
         result[day] = DailyForecast(
@@ -244,6 +259,14 @@ def parse_daily_forecast(
             wind_force=_clean_text(item.get("fg")),
         )
     return tuple(result[key] for key in sorted(result))
+
+
+def parse_weixinfc(text: str, now: datetime) -> tuple[DailyForecast, ...]:
+    """Parse the 15-day daily forecast (weixinfc) payload."""
+    payload = load_js_json(text, "fc")
+    if not isinstance(payload, dict):
+        return ()
+    return parse_daily_forecast(payload.get("f") or [], now)
 
 
 def parse_life_indices(payload: dict[str, Any]) -> tuple[LifeIndex, ...]:
@@ -271,7 +294,7 @@ def parse_weather_index(
     text: str,
     now: datetime,
 ) -> tuple[CurrentWeather, tuple[DailyForecast, ...], tuple[LifeIndex, ...]]:
-    """Parse current conditions, daily forecast and life indices."""
+    """Parse current conditions, the short daily forecast and life indices."""
     data_sk = load_js_json(text, "dataSK")
     city_dz = load_js_json(text, "cityDZ")
     data_zs = load_js_json(text, "dataZS")
@@ -352,6 +375,38 @@ def parse_hour3data(text: str, now: datetime) -> tuple[HourlyForecast, ...]:
             temperature=_as_float(parts[3]),
             wind_direction=_clean_text(parts[4]) if len(parts) > 4 else None,
             wind_force=_clean_text(parts[5]) if len(parts) > 5 else None,
+        )
+    return tuple(result[key] for key in sorted(result))
+
+
+def parse_hourly_180h(text: str, now: datetime) -> tuple[HourlyForecast, ...]:
+    """Parse the 180-hour (fc180) hourly forecast payload."""
+    payload = load_js_json(text, "fc180")
+    if not isinstance(payload, dict):
+        return ()
+    entries = payload.get("jh")
+    if not isinstance(entries, list):
+        return ()
+
+    result: dict[datetime, HourlyForecast] = {}
+    for item in entries:
+        if not isinstance(item, dict):
+            continue
+        moment = _parse_compact_datetime(item.get("jf"), now)
+        if moment is None or moment in result:
+            continue
+        bearing = _as_int(item.get("ji"))
+        if bearing is not None:
+            bearing %= 360
+        result[moment] = HourlyForecast(
+            datetime=moment,
+            condition_code=_clean_text(item.get("ja")),
+            condition_text=None,
+            temperature=_as_float(item.get("jb")),
+            wind_direction=_direction_from_bearing(bearing),
+            wind_force=None,
+            wind_speed=_as_float(item.get("jh")),
+            wind_bearing=bearing,
         )
     return tuple(result[key] for key in sorted(result))
 
@@ -664,6 +719,15 @@ _DIRECTION_TO_BEARING = {
     "W": 270,
     "NW": 315,
 }
+
+_BEARING_TO_DIRECTION = ("北", "东北", "东", "东南", "南", "西南", "西", "西北")
+
+
+def _direction_from_bearing(value: int | None) -> str | None:
+    if value is None:
+        return None
+    return _BEARING_TO_DIRECTION[int((value + 22.5) // 45) % 8]
+
 
 _BEAUFORT_KMH = {
     0: 0.5,

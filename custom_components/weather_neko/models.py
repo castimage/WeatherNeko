@@ -44,7 +44,7 @@ class CurrentWeather:
 
 @dataclass(frozen=True, slots=True)
 class DailyForecast:
-    """One day of the five-day forecast."""
+    """One day of the daily forecast."""
 
     date: date
     condition_code: str | None
@@ -56,7 +56,7 @@ class DailyForecast:
 
 @dataclass(frozen=True, slots=True)
 class HourlyForecast:
-    """One three-hour forecast entry."""
+    """One hourly forecast entry."""
 
     datetime: datetime
     condition_code: str | None
@@ -64,6 +64,8 @@ class HourlyForecast:
     temperature: float | None
     wind_direction: str | None
     wind_force: str | None
+    wind_speed: float | None = None
+    wind_bearing: int | None = None
 
 
 @dataclass(frozen=True, slots=True)

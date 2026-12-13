@@ -13,8 +13,11 @@ import httpx
 from .admin import AdminIndex, alarm_matches, search_name_variants
 from .const import (
     ALARM_LIST_URL,
+    DAILY_FORECAST_URL,
     FORECAST_URL,
+    HOURLY_FORECAST_URL,
     INDEX_URL,
+    MAX_FORECAST_DAYS,
     REFERER,
     REQUEST_RETRIES,
     REQUEST_TIMEOUT,
@@ -35,9 +38,11 @@ from .parsers import (
     parse_alarm_list,
     parse_city_search,
     parse_hour3data,
+    parse_hourly_180h,
     parse_observe24h,
     parse_sk_2d,
     parse_weather_index,
+    parse_weixinfc,
     temperature_stats,
 )
 
@@ -128,14 +133,16 @@ class WeatherNekoClient:
         now: datetime,
         forecast_days: int,
     ) -> WeatherSnapshot:
-        """Fetch current conditions, daily forecast and 3-hour forecast."""
+        """Fetch current conditions, daily and hourly forecasts."""
         results = await asyncio.gather(
             self._get(SK_URL.format(code=code), params={"_": _stamp(now)}),
             self._get(INDEX_URL.format(code=code), params={"_": _stamp(now)}),
             self._get(FORECAST_URL.format(code=code)),
+            self._get(DAILY_FORECAST_URL.format(code=code), params={"_": _stamp(now)}),
+            self._get(HOURLY_FORECAST_URL.format(code=code), params={"_": _stamp(now)}),
             return_exceptions=True,
         )
-        sk_result, index_result, page_result = results
+        sk_result, index_result, page_result, daily_result, hourly_result = results
 
         if isinstance(sk_result, Exception) and isinstance(index_result, Exception):
             raise WeatherNekoConnectionError(
@@ -168,10 +175,22 @@ class WeatherNekoClient:
         if isinstance(sk_result, str):
             current = _merge_current(parse_sk_2d(sk_result, now), current)
 
+        if isinstance(daily_result, str):
+            extended_daily = parse_weixinfc(daily_result, now)
+            if extended_daily:
+                daily = extended_daily
+        else:
+            _LOGGER.debug("15-day forecast unavailable: %s", daily_result)
+
         hourly = ()
         observations = ()
+        if isinstance(hourly_result, str):
+            hourly = parse_hourly_180h(hourly_result, now)
+        else:
+            _LOGGER.debug("Hourly forecast unavailable: %s", hourly_result)
         if isinstance(page_result, str):
-            hourly = parse_hour3data(page_result, now)
+            if not hourly:
+                hourly = parse_hour3data(page_result, now)
             observations = parse_observe24h(page_result, now)
         else:
             _LOGGER.debug("Forecast page unavailable: %s", page_result)
@@ -185,10 +204,10 @@ class WeatherNekoClient:
         ):
             raise WeatherNekoParseError("weather response contained no usable data")
 
-        horizon = now + timedelta(days=forecast_days)
+        horizon = now + timedelta(hours=180)
         cutoff = now - timedelta(hours=3)
         hourly = tuple(item for item in hourly if cutoff <= item.datetime <= horizon)
-        daily = daily[:forecast_days]
+        daily = daily[: min(forecast_days, MAX_FORECAST_DAYS)]
         change, high, low = temperature_stats(observations)
         return WeatherSnapshot(
             current=current,

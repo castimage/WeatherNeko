@@ -19,9 +19,11 @@ from custom_components.weather_neko.parsers import (
     parse_alarm_list,
     parse_city_search,
     parse_hour3data,
+    parse_hourly_180h,
     parse_observe24h,
     parse_sk_2d,
     parse_weather_index,
+    parse_weixinfc,
     temperature_stats,
     wind_bearing_from_direction,
     wind_speed_from_beaufort,
@@ -91,6 +93,37 @@ def test_parse_hour3data_and_rollover() -> None:
     assert hourly[0].datetime == datetime(2026, 12, 25, 23, tzinfo=TZ)
     assert hourly[1].condition_code == "d01"
     assert hourly[2].datetime == datetime(2027, 1, 1, 2, tzinfo=TZ)
+
+
+def test_parse_weixinfc_drops_yesterday() -> None:
+    text = (
+        'var fc={"f":['
+        '{"fa":"01","fb":"00","fc":"1","fd":"-8","fe":"北风","fg":"<3级","fi":"12/10"},'
+        '{"fa":"00","fb":"00","fc":"2","fd":"-7","fe":"南风","fg":"<3级","fi":"12/11"},'
+        '{"fa":"01","fb":"02","fc":"0","fd":"-6","fe":"西风","fg":"3-4级","fi":"12/12"}]}'
+    )
+    daily = parse_weixinfc(text, NOW)
+    assert [item.date.isoformat() for item in daily] == ["2026-12-11", "2026-12-12"]
+    assert daily[1].wind_force == "3-4级"
+
+
+def test_parse_hourly_180h() -> None:
+    text = (
+        'var fc180={"jh":['
+        '{"ja":"00","jb":"-5","jg":"0","jh":"10","ji":"35",'
+        '"jf":"202612111600","jj":"1032"},'
+        '{"ja":"01","jb":"-4","jg":"0","jh":"8","ji":"90",'
+        '"jf":"202612111700","jj":"1031"}]}'
+    )
+    hourly = parse_hourly_180h(text, NOW)
+    assert len(hourly) == 2
+    assert hourly[0].datetime == datetime(2026, 12, 11, 16, tzinfo=TZ)
+    assert hourly[0].condition_code == "00"
+    assert hourly[0].temperature == -5
+    assert hourly[0].wind_speed == 10
+    assert hourly[0].wind_bearing == 35
+    assert hourly[0].wind_direction == "东北"
+    assert hourly[1].wind_direction == "东"
 
 
 def test_parse_observe24h_and_stats() -> None:

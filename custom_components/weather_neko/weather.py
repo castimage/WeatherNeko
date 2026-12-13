@@ -154,7 +154,7 @@ class WeatherNekoWeather(SingleCoordinatorWeatherEntity[WeatherNekoCoordinator])
         return attributes
 
     async def async_forecast_daily(self) -> list[Forecast]:
-        """Return the five-day daily forecast."""
+        """Return the configured daily forecast."""
         data = self.coordinator.data
         if data is None:
             return []
@@ -175,7 +175,7 @@ class WeatherNekoWeather(SingleCoordinatorWeatherEntity[WeatherNekoCoordinator])
         return result
 
     async def async_forecast_hourly(self) -> list[Forecast]:
-        """Return the three-hour forecast for the configured horizon."""
+        """Return the hourly forecast."""
         data = self.coordinator.data
         if data is None:
             return []
@@ -192,8 +192,16 @@ class WeatherNekoWeather(SingleCoordinatorWeatherEntity[WeatherNekoCoordinator])
                     datetime=dt_util.as_utc(item.datetime).isoformat(),
                     condition=condition,
                     native_temperature=item.temperature,
-                    native_wind_speed=wind_speed_from_beaufort(item.wind_force),
-                    wind_bearing=wind_bearing_from_direction(item.wind_direction),
+                    native_wind_speed=(
+                        item.wind_speed
+                        if item.wind_speed is not None
+                        else wind_speed_from_beaufort(item.wind_force)
+                    ),
+                    wind_bearing=(
+                        item.wind_bearing
+                        if item.wind_bearing is not None
+                        else wind_bearing_from_direction(item.wind_direction)
+                    ),
                     is_daytime=6 <= item.datetime.hour < 18,
                 )
             )
