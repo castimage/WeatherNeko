@@ -52,6 +52,7 @@ class DailyForecast:
     temperature_low: float | None
     wind_direction: str | None
     wind_force: str | None
+    condition_code_night: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

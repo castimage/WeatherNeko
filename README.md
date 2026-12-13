@@ -5,7 +5,7 @@ Home Assistant 天气集成，数据来自 [weather.com.cn](https://www.weather.
 ## 功能
 
 - 实况：温度、湿度、气压、能见度、风向风力、天气现象、AQI、PM2.5、24 小时降水、尾号限行。
-- 预报：15 天日预报；约 180 小时逐小时预报（后段为 3 小时粒度）。
+- 预报：15 天日预报；约 180 小时逐小时预报（后段为 3 小时粒度）；日/夜两段预报。
 - 生活指数：30 项指数以 `life_indices` 属性暴露。
 - 24 小时观测：3 小时温度变化、24 小时最高/最低温。
 - 分钟级降水：未来 2 小时降水摘要、时间轴和强度，来自 `mpf_v3`。
@@ -26,10 +26,6 @@ Home Assistant 天气集成，数据来自 [weather.com.cn](https://www.weather.
 ### 手动安装
 
 把 `custom_components/weather_neko` 复制到 Home Assistant 配置目录的 `custom_components/` 下，重启，然后按上面的步骤添加集成。
-
-### 发布前
-
-GitHub 仓库需要填写 description、启用 Issues，并添加至少一个 topic（如 `home-assistant`、`hacs`、`weather`、`integration`）；HACS action 会检查这些仓库设置。私有仓库还需确保 HACS 的 GitHub 授权能访问该仓库。
 
 ## 配置项
 
@@ -73,6 +69,22 @@ automation:
 ```
 
 级别和类型过滤在排序、截断之前执行，因此稀有类型不会因为 `max_alerts` 截断而漏掉。`level_counts` 提供蓝/黄/橙/红/白各级别当前数量，`sensor.<地区>_最高预警级别` 可直接作为自动化触发条件。
+
+## 卡片兼容
+
+天气实体实现了 Home Assistant 标准的 `FORECAST_DAILY`、`FORECAST_HOURLY` 和 `FORECAST_TWICE_DAILY`，支持 `weather.get_forecasts`：
+
+```yaml
+service: weather.get_forecasts
+target:
+  entity_id: weather.北京
+data:
+  type: daily
+```
+
+内置天气卡片直接使用 `weather.<地区>`；`custom:weather-chart-card`、`custom:clock-weather-card` 等读取标准预报服务的卡片也可直接使用。日预报含白天/夜间天气码，逐小时含温度、风速和风向，`attribution` 显示 `weather.com.cn`。
+
+不支持 2024.3 起已废弃的 `forecast` 状态属性；旧卡片请升级到使用 `weather.get_forecasts` 的版本。
 
 ## 数据与限制
 

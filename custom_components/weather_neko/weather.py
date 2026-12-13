@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
+
 from homeassistant.components.weather import (
     Forecast,
     SingleCoordinatorWeatherEntity,
@@ -52,7 +54,9 @@ class WeatherNekoWeather(SingleCoordinatorWeatherEntity[WeatherNekoCoordinator])
     _attr_native_wind_speed_unit = UnitOfSpeed.KILOMETERS_PER_HOUR
     _attr_native_visibility_unit = UnitOfLength.KILOMETERS
     _attr_supported_features = (
-        WeatherEntityFeature.FORECAST_DAILY | WeatherEntityFeature.FORECAST_HOURLY
+        WeatherEntityFeature.FORECAST_DAILY
+        | WeatherEntityFeature.FORECAST_HOURLY
+        | WeatherEntityFeature.FORECAST_TWICE_DAILY
     )
 
     def __init__(self, coordinator: WeatherNekoCoordinator) -> None:
@@ -116,6 +120,11 @@ class WeatherNekoWeather(SingleCoordinatorWeatherEntity[WeatherNekoCoordinator])
         return data.current.wind_bearing if data is not None else None
 
     @property
+    def attribution(self) -> str:
+        """Return the data provider shown by weather cards."""
+        return WEATHER_SOURCE
+
+    @property
     def extra_state_attributes(self) -> dict[str, object]:
         data = self.coordinator.data
         if data is None:
@@ -171,6 +180,48 @@ class WeatherNekoWeather(SingleCoordinatorWeatherEntity[WeatherNekoCoordinator])
                     native_wind_speed=wind_speed_from_beaufort(item.wind_force),
                     wind_bearing=wind_bearing_from_direction(item.wind_direction),
                 )
+            )
+        return result
+
+    async def async_forecast_twice_daily(self) -> list[Forecast]:
+        """Return day/night forecast entries for twice-daily cards."""
+        data = self.coordinator.data
+        if data is None:
+            return []
+        result: list[Forecast] = []
+        for item in data.daily[: self.coordinator.forecast_days]:
+            midnight = dt_util.start_of_local_day(item.date)
+            day_condition = condition_from_code(item.condition_code, True) or "cloudy"
+            night_condition = (
+                condition_from_code(
+                    item.condition_code_night or item.condition_code,
+                    False,
+                )
+                or "cloudy"
+            )
+            result.extend(
+                [
+                    Forecast(
+                        datetime=dt_util.as_utc(
+                            midnight + timedelta(hours=6)
+                        ).isoformat(),
+                        condition=day_condition,
+                        native_temperature=item.temperature_high,
+                        native_templow=item.temperature_low,
+                        native_wind_speed=wind_speed_from_beaufort(item.wind_force),
+                        wind_bearing=wind_bearing_from_direction(item.wind_direction),
+                        is_daytime=True,
+                    ),
+                    Forecast(
+                        datetime=dt_util.as_utc(
+                            midnight + timedelta(hours=18)
+                        ).isoformat(),
+                        condition=night_condition,
+                        native_temperature=item.temperature_low,
+                        native_templow=item.temperature_low,
+                        is_daytime=False,
+                    ),
+                ]
             )
         return result
 

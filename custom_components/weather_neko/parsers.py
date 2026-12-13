@@ -258,6 +258,7 @@ def parse_daily_forecast(
             temperature_low=_as_float(item.get("fd")),
             wind_direction=_clean_text(item.get("fe")),
             wind_force=_clean_text(item.get("fg")),
+            condition_code_night=_clean_text(item.get("fb")),
         )
     return tuple(result[key] for key in sorted(result))
 

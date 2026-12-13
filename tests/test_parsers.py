@@ -79,6 +79,7 @@ def test_parse_weather_index() -> None:
     assert current.temperature == -4
     assert len(daily) == 2
     assert daily[0].temperature_high == -2
+    assert daily[0].condition_code_night == "02"
     assert daily[1].wind_force == "3-4级"
     assert life[0].name == "路况指数"
     assert life[0].hint == "干燥"
