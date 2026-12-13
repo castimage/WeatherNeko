@@ -10,8 +10,8 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .alarm_summary import alarm_summary_attributes
-from .const import ALARM_LEVEL_ICONS, ALARM_LEVEL_RANK, DOMAIN
+from .alarm_summary import alarm_summary_attributes, highest_alarm
+from .const import ALARM_LEVEL_ICONS, DOMAIN
 from .coordinator import WeatherNekoCoordinator
 from .entity import WeatherNekoEntity
 
@@ -50,12 +50,9 @@ class WeatherNekoAlarmBinarySensor(WeatherNekoEntity, BinarySensorEntity):
     def icon(self) -> str:
         """Return an icon matching the highest active alarm level."""
         data = self.coordinator.data
-        if not data or not data.alarms:
+        highest = highest_alarm(data.alarms if data else ())
+        if highest is None:
             return "mdi:shield-check-outline"
-        highest = max(
-            data.alarms,
-            key=lambda item: ALARM_LEVEL_RANK.get(item.level_code or "", -1),
-        )
         return ALARM_LEVEL_ICONS.get(highest.level_code or "", "mdi:alert")
 
     @property

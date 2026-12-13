@@ -2,24 +2,40 @@
 
 from __future__ import annotations
 
-from .const import ALARM_LEVEL_RANK
+from .const import ALARM_LEVEL_NAMES, ALARM_LEVEL_RANK
 from .models import Alarm
+
+
+def highest_alarm(alarms: tuple[Alarm, ...]) -> Alarm | None:
+    """Return the most severe active alarm."""
+    if not alarms:
+        return None
+    return max(
+        alarms,
+        key=lambda item: ALARM_LEVEL_RANK.get(item.level_code or "", -1),
+    )
 
 
 def alarm_summary_attributes(alarms: tuple[Alarm, ...]) -> dict[str, object]:
     """Return stable attributes shared by the alarm binary sensor and count sensor."""
-    if not alarms:
-        return {"alarm_count": 0}
+    level_counts = dict.fromkeys(ALARM_LEVEL_NAMES.values(), 0)
+    for item in alarms:
+        name = item.level_name or ALARM_LEVEL_NAMES.get(item.level_code or "")
+        if name in level_counts:
+            level_counts[name] += 1
 
-    highest = max(
-        alarms,
-        key=lambda item: ALARM_LEVEL_RANK.get(item.level_code or "", -1),
-    )
+    if not alarms:
+        return {"alarm_count": 0, "level_counts": level_counts}
+
+    highest = highest_alarm(alarms)
+    if highest is None:
+        return {"alarm_count": 0, "level_counts": level_counts}
     types = sorted({item.type_name for item in alarms if item.type_name})
     return {
         "alarm_count": len(alarms),
         "highest_level": highest.level_name,
         "highest_level_code": highest.level_code,
+        "level_counts": level_counts,
         "alarm_types": types,
         "alarm_titles": [item.title for item in alarms],
         "alarms": [

@@ -269,6 +269,8 @@ def test_alarm_summary_uses_highest_level() -> None:
     assert summary["alarm_count"] == 2
     assert summary["highest_level"] == "红色"
     assert summary["highest_level_code"] == "04"
+    assert summary["level_counts"]["黄色"] == 1
+    assert summary["level_counts"]["红色"] == 1
     assert summary["alarm_types"] == ["道路结冰"]
     assert summary["alarms"][1]["id"] == "red"
 

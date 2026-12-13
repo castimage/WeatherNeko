@@ -11,7 +11,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .alarm_summary import alarm_summary_attributes
+from .alarm_summary import alarm_summary_attributes, highest_alarm
 from .const import ALARM_LEVEL_ICONS, DOMAIN
 from .coordinator import WeatherNekoCoordinator
 from .entity import WeatherNekoEntity
@@ -31,6 +31,7 @@ async def async_setup_entry(
     async_add_entities(
         [
             AlarmCountSensor(coordinator),
+            HighestAlarmLevelSensor(coordinator),
             MinutelyPrecipitationSensor(coordinator),
         ]
     )
@@ -68,6 +69,42 @@ class AlarmCountSensor(WeatherNekoEntity, SensorEntity):
     @property
     def extra_state_attributes(self) -> dict[str, object]:
         """Return the same automation summary as the binary sensor."""
+        data = self.coordinator.data
+        return alarm_summary_attributes(data.alarms if data else ())
+
+
+class HighestAlarmLevelSensor(WeatherNekoEntity, SensorEntity):
+    """Stable highest active alarm level."""
+
+    _attr_should_poll = False
+    _attr_entity_registry_enabled_default = True
+    _attr_name = "最高预警级别"
+
+    def __init__(self, coordinator: WeatherNekoCoordinator) -> None:
+        super().__init__(coordinator)
+        self._attr_unique_id = f"{DOMAIN}_{coordinator.city_code}_highest_alarm_level"
+
+    @property
+    def native_value(self) -> str:
+        """Return the highest active level, or a stable '无' value."""
+        data = self.coordinator.data
+        highest = highest_alarm(data.alarms if data else ())
+        if highest is None:
+            return "无"
+        return highest.level_name or highest.level_code or "未知"
+
+    @property
+    def icon(self) -> str:
+        """Return an icon matching the highest active level."""
+        data = self.coordinator.data
+        highest = highest_alarm(data.alarms if data else ())
+        if highest is None:
+            return "mdi:shield-check-outline"
+        return ALARM_LEVEL_ICONS.get(highest.level_code or "", "mdi:alert")
+
+    @property
+    def extra_state_attributes(self) -> dict[str, object]:
+        """Return counts and types for the current summary."""
         data = self.coordinator.data
         return alarm_summary_attributes(data.alarms if data else ())
 

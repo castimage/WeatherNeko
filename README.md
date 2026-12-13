@@ -46,8 +46,9 @@ GitHub 仓库需要填写 description、启用 Issues，并添加至少一个 to
 ## 实体
 
 - `weather.<地区>`：天气实体，支持日预报和逐小时预报。
-- `binary_sensor.<地区>_气象预警`：稳定实体；有任意过滤后的预警时为 `on`，否则为 `off`。属性：`alarm_count`、`highest_level`、`highest_level_code`、`alarm_types`、`alarm_titles`、`alarms`。
+- `binary_sensor.<地区>_气象预警`：稳定实体；有任意过滤后的预警时为 `on`，否则为 `off`。属性：`alarm_count`、`highest_level`、`highest_level_code`、`level_counts`、`alarm_types`、`alarm_titles`、`alarms`。
 - `sensor.<地区>_预警数量`：稳定数字实体，状态为当前过滤后的预警数量，属性同上。
+- `sensor.<地区>_最高预警级别`：稳定实体，状态为最高级别中文名，无预警时为 `无`。
 - `sensor.<地区>_分钟降水`：未来 2 小时降水摘要；属性 `precipitation_type`、`max_rate`、`has_precipitation`、`times`、`values`。
 - `sensor.<地区>_<类型>_<级别>`：每条符合条件的当前预警一个，状态为预警级别（蓝色/黄色/橙色/红色/白色），属性包含正文、发布时间、结束时间、发布机构区域和详情链接。
 
@@ -71,7 +72,7 @@ automation:
             {{ state_attr('binary_sensor.北京_气象预警', 'alarm_titles') | join('；') }}
 ```
 
-级别和类型过滤在排序、截断之前执行，因此稀有类型不会因为 `max_alerts` 截断而漏掉。
+级别和类型过滤在排序、截断之前执行，因此稀有类型不会因为 `max_alerts` 截断而漏掉。`level_counts` 提供蓝/黄/橙/红/白各级别当前数量，`sensor.<地区>_最高预警级别` 可直接作为自动化触发条件。
 
 ## 数据与限制
 
