@@ -35,6 +35,10 @@ INDEX_URL = "https://d1.weather.com.cn/weather_index/{code}.html"
 FORECAST_URL = "https://www.weather.com.cn/weather/{code}.shtml"
 DAILY_FORECAST_URL = "https://d1.weather.com.cn/weixinfc/{code}.html"
 HOURLY_FORECAST_URL = "https://d1.weather.com.cn/wap_180h/{code}.html"
+STATION_URL = "https://d7.weather.com.cn/geong/v1/api"
+# The mpf HTTPS certificate is frequently invalid; this public endpoint only
+# carries the two-hour precipitation timeline.
+MINUTELY_URL = "http://mpf.weather.com.cn/mpf_v3/webgis/minute"
 ALARM_LIST_URL = "https://product.weather.com.cn/alarm/grepalarm_cn.php"
 ALARM_DETAIL_URL = "https://product.weather.com.cn/alarm/webdata/{name}"
 SEARCH_URL = "https://toy1.weather.com.cn/search"

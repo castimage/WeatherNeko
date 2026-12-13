@@ -129,6 +129,7 @@ class WeatherNekoCoordinator(TimestampDataUpdateCoordinator[WeatherNekoData]):
             temperature_change_3h=snapshot.temperature_change_3h,
             temperature_max_24h=snapshot.temperature_max_24h,
             temperature_min_24h=snapshot.temperature_min_24h,
+            minutely=snapshot.minutely,
             alarms=alarms,
         )
 

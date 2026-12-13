@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 from dataclasses import replace
 from datetime import datetime, timedelta
@@ -19,11 +20,13 @@ from .const import (
     HOURLY_FORECAST_URL,
     INDEX_URL,
     MAX_FORECAST_DAYS,
+    MINUTELY_URL,
     REFERER,
     REQUEST_RETRIES,
     REQUEST_TIMEOUT,
     SEARCH_URL,
     SK_URL,
+    STATION_URL,
     USER_AGENT,
 )
 from .exceptions import WeatherNekoConnectionError, WeatherNekoParseError
@@ -31,6 +34,7 @@ from .models import (
     Alarm,
     CityResult,
     CurrentWeather,
+    MinutelyForecast,
     WeatherSnapshot,
 )
 from .parsers import (
@@ -40,6 +44,7 @@ from .parsers import (
     parse_city_search,
     parse_hour3data,
     parse_hourly_180h,
+    parse_minutely,
     parse_observe24h,
     parse_sk_2d,
     parse_weather_index,
@@ -66,6 +71,7 @@ class WeatherNekoClient:
         )
         self._owns_session = session is None
         self._alarm_cache: dict[str, Alarm] = {}
+        self._coordinates: dict[str, tuple[float, float]] = {}
 
     async def __aenter__(self) -> Self:
         return self
@@ -127,6 +133,49 @@ class WeatherNekoClient:
         if not current.city_name and current.temperature is None:
             raise WeatherNekoParseError("empty current weather")
         return current
+
+    async def async_fetch_minutely(
+        self,
+        code: str,
+        now: datetime,
+    ) -> MinutelyForecast | None:
+        """Fetch the two-hour minutely precipitation, returning None on failure."""
+        coordinates = self._coordinates.get(code)
+        if coordinates is None:
+            try:
+                station_text = await self._get(
+                    STATION_URL,
+                    params={
+                        "params": json.dumps(
+                            {"method": "stationinfo", "areaid": code},
+                            separators=(",", ":"),
+                        )
+                    },
+                )
+                station = json.loads(station_text)
+                location = station.get("location") or {}
+                latitude = float(location["lat"])
+                longitude = float(location["lng"])
+            except (WeatherNekoConnectionError, ValueError, KeyError, TypeError) as err:
+                _LOGGER.debug("Station coordinates unavailable for %s: %s", code, err)
+                return None
+            coordinates = (latitude, longitude)
+            self._coordinates[code] = coordinates
+
+        latitude, longitude = coordinates
+        try:
+            text = await self._get(
+                MINUTELY_URL,
+                params={
+                    "lat": latitude,
+                    "lon": longitude,
+                    "_": _stamp(now),
+                },
+            )
+        except WeatherNekoConnectionError as err:
+            _LOGGER.debug("Minutely forecast unavailable for %s: %s", code, err)
+            return None
+        return parse_minutely(text, now)
 
     async def async_fetch_weather(
         self,
@@ -209,6 +258,7 @@ class WeatherNekoClient:
         cutoff = now - timedelta(hours=3)
         hourly = tuple(item for item in hourly if cutoff <= item.datetime <= horizon)
         daily = daily[: min(forecast_days, MAX_FORECAST_DAYS)]
+        minutely = await self.async_fetch_minutely(code, now)
         change, high, low = temperature_stats(observations)
         return WeatherSnapshot(
             current=current,
@@ -219,6 +269,7 @@ class WeatherNekoClient:
             temperature_change_3h=change,
             temperature_max_24h=high,
             temperature_min_24h=low,
+            minutely=minutely,
         )
 
     async def async_fetch_alarms(

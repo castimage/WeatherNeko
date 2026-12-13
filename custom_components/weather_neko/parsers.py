@@ -19,6 +19,7 @@ from .models import (
     DailyForecast,
     HourlyForecast,
     LifeIndex,
+    MinutelyForecast,
 )
 
 
@@ -409,6 +410,37 @@ def parse_hourly_180h(text: str, now: datetime) -> tuple[HourlyForecast, ...]:
             wind_bearing=bearing,
         )
     return tuple(result[key] for key in sorted(result))
+
+
+def parse_minutely(text: str, now: datetime) -> MinutelyForecast | None:
+    """Parse the two-hour minutely precipitation payload."""
+    try:
+        payload = json.loads(text)
+    except (TypeError, ValueError):
+        return None
+    if not isinstance(payload, dict):
+        return None
+
+    raw_times = payload.get("times")
+    raw_values = payload.get("values")
+    times: list[datetime] = []
+    values: list[float] = []
+    if isinstance(raw_times, list) and isinstance(raw_values, list):
+        for raw_time, raw_value in zip(raw_times, raw_values, strict=False):
+            moment = _parse_timestamp(raw_time, now.tzinfo)
+            value = _as_float(raw_value)
+            if moment is None or value is None:
+                continue
+            times.append(moment)
+            values.append(value)
+
+    return MinutelyForecast(
+        summary=_clean_text(payload.get("msg")),
+        precipitation_type=_clean_text(payload.get("ph")),
+        times=tuple(times),
+        values=tuple(values),
+        updated_at=_parse_timestamp(payload.get("time"), now.tzinfo),
+    )
 
 
 def parse_observe24h(

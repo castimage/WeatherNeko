@@ -79,6 +79,27 @@ class LifeIndex:
 
 
 @dataclass(frozen=True, slots=True)
+class MinutelyForecast:
+    """Two-hour minutely precipitation forecast."""
+
+    summary: str | None
+    precipitation_type: str | None
+    times: tuple[datetime, ...]
+    values: tuple[float, ...]
+    updated_at: datetime | None
+
+    @property
+    def max_rate(self) -> float | None:
+        """Return the strongest precipitation rate in the window."""
+        return max(self.values) if self.values else None
+
+    @property
+    def has_precipitation(self) -> bool:
+        """Return whether any minute has measurable precipitation."""
+        return any(value > 0 for value in self.values)
+
+
+@dataclass(frozen=True, slots=True)
 class Alarm:
     """One weather alarm."""
 
@@ -113,6 +134,7 @@ class WeatherSnapshot:
     temperature_change_3h: float | None = None
     temperature_max_24h: float | None = None
     temperature_min_24h: float | None = None
+    minutely: MinutelyForecast | None = None
 
 
 @dataclass(frozen=True, slots=True)

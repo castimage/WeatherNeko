@@ -28,7 +28,12 @@ async def async_setup_entry(
 ) -> None:
     """Set up the stable alarm count and dynamic alarm sensors."""
     coordinator: WeatherNekoCoordinator = entry.runtime_data.coordinator
-    async_add_entities([AlarmCountSensor(coordinator)])
+    async_add_entities(
+        [
+            AlarmCountSensor(coordinator),
+            MinutelyPrecipitationSensor(coordinator),
+        ]
+    )
     manager = AlarmEntityManager(hass, coordinator, async_add_entities)
     entry.async_on_unload(manager.async_stop)
     manager.async_start()
@@ -65,6 +70,44 @@ class AlarmCountSensor(WeatherNekoEntity, SensorEntity):
         """Return the same automation summary as the binary sensor."""
         data = self.coordinator.data
         return alarm_summary_attributes(data.alarms if data else ())
+
+
+class MinutelyPrecipitationSensor(WeatherNekoEntity, SensorEntity):
+    """Two-hour minutely precipitation summary."""
+
+    _attr_should_poll = False
+    _attr_entity_registry_enabled_default = True
+    _attr_name = "分钟降水"
+    _attr_icon = "mdi:weather-pouring"
+
+    def __init__(self, coordinator: WeatherNekoCoordinator) -> None:
+        super().__init__(coordinator)
+        self._attr_unique_id = f"{DOMAIN}_{coordinator.city_code}_minutely"
+
+    @property
+    def native_value(self) -> str | None:
+        """Return the provider's plain-language two-hour summary."""
+        data = self.coordinator.data
+        return data.minutely.summary if data and data.minutely else None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, object]:
+        """Return the minutely timeline for templates and charts."""
+        data = self.coordinator.data
+        minutely = data.minutely if data else None
+        if minutely is None:
+            return {}
+        attributes: dict[str, object] = {
+            "precipitation_type": minutely.precipitation_type,
+            "max_rate": minutely.max_rate,
+            "has_precipitation": minutely.has_precipitation,
+            "updated_at": (
+                minutely.updated_at.isoformat() if minutely.updated_at else None
+            ),
+            "times": [item.isoformat() for item in minutely.times],
+            "values": list(minutely.values),
+        }
+        return {key: value for key, value in attributes.items() if value is not None}
 
 
 class AlarmEntityManager:

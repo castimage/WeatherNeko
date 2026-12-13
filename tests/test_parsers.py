@@ -22,6 +22,7 @@ from custom_components.weather_neko.parsers import (
     parse_city_search,
     parse_hour3data,
     parse_hourly_180h,
+    parse_minutely,
     parse_observe24h,
     parse_sk_2d,
     parse_weather_index,
@@ -126,6 +127,22 @@ def test_parse_hourly_180h() -> None:
     assert hourly[0].wind_bearing == 35
     assert hourly[0].wind_direction == "东北"
     assert hourly[1].wind_direction == "东"
+
+
+def test_parse_minutely() -> None:
+    text = (
+        '{"msg":"未来2小时有小雪","ph":"snow","status":"true",'
+        '"time":"2026-12-11 17:30:41",'
+        '"times":["2026-12-11 17:30:00","2026-12-11 17:36:00"],'
+        '"values":[0.0,0.6]}'
+    )
+    minutely = parse_minutely(text, NOW)
+    assert minutely is not None
+    assert minutely.summary == "未来2小时有小雪"
+    assert minutely.precipitation_type == "snow"
+    assert minutely.times[1] == datetime(2026, 12, 11, 17, 36, tzinfo=TZ)
+    assert minutely.max_rate == 0.6
+    assert minutely.has_precipitation is True
 
 
 def test_parse_observe24h_and_stats() -> None:
