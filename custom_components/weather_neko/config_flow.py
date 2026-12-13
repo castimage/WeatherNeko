@@ -11,7 +11,10 @@ from homeassistant.helpers import selector
 
 from .admin import async_get_admin_index
 from .const import (
+    ALARM_LEVEL_NAMES,
     CONF_ADMIN_CODE,
+    CONF_ALARM_LEVELS,
+    CONF_ALARM_TYPES,
     CONF_CITY_CODE,
     CONF_CITY_NAME,
     CONF_FETCH_DETAILS,
@@ -20,6 +23,8 @@ from .const import (
     CONF_MAX_ALERTS,
     CONF_PROVINCE,
     CONF_SCAN_INTERVAL,
+    DEFAULT_ALARM_LEVELS,
+    DEFAULT_ALARM_TYPES,
     DEFAULT_FETCH_DETAILS,
     DEFAULT_FORECAST_DAYS,
     DEFAULT_INCLUDE_SUBREGIONS,
@@ -193,6 +198,27 @@ class WeatherNekoOptionsFlow(OptionsFlowWithReload):
                 ): vol.All(
                     vol.Coerce(int),
                     vol.Range(min=1, max=MAX_ALERTS_LIMIT),
+                ),
+                vol.Required(
+                    CONF_ALARM_LEVELS,
+                    default=options.get(CONF_ALARM_LEVELS, DEFAULT_ALARM_LEVELS),
+                ): selector.SelectSelector(
+                    selector.SelectSelectorConfig(
+                        options=[
+                            selector.SelectOptionDict(value=code, label=name)
+                            for code, name in ALARM_LEVEL_NAMES.items()
+                        ],
+                        multiple=True,
+                        mode=selector.SelectSelectorMode.LIST,
+                    )
+                ),
+                vol.Optional(
+                    CONF_ALARM_TYPES,
+                    default=options.get(CONF_ALARM_TYPES, DEFAULT_ALARM_TYPES),
+                ): selector.TextSelector(
+                    selector.TextSelectorConfig(
+                        type=selector.TextSelectorType.TEXT,
+                    )
                 ),
                 vol.Required(
                     CONF_FORECAST_DAYS,

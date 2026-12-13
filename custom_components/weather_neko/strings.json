@@ -38,6 +38,8 @@
           "include_subregions": "包含下级行政区预警",
           "fetch_details": "获取预警详情",
           "max_alerts": "最多预警数量",
+          "alarm_levels": "预警级别",
+          "alarm_types": "预警类型",
           "forecast_days": "日预报天数"
         },
         "data_description": {
@@ -45,6 +47,8 @@
           "include_subregions": "关闭后只显示本级及上级发布的预警。",
           "fetch_details": "关闭后只使用预警列表中的标题与级别。",
           "max_alerts": "1 到 50 条，按级别和发布时间排序。",
+          "alarm_levels": "只生成所选级别的预警实体；全部取消则不生成预警实体。",
+          "alarm_types": "多个类型用逗号分隔，按类型名或标题包含匹配；留空表示全部类型。",
           "forecast_days": "1 到 5 天。"
         }
       }

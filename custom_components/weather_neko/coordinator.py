@@ -14,8 +14,15 @@ from homeassistant.helpers.update_coordinator import (
 from homeassistant.util import dt as dt_util
 
 from .admin import AdminIndex
+from .alarm_filters import (
+    alarm_matches_filter,
+    normalize_alarm_levels,
+    normalize_alarm_types,
+)
 from .const import (
     CONF_ADMIN_CODE,
+    CONF_ALARM_LEVELS,
+    CONF_ALARM_TYPES,
     CONF_CITY_CODE,
     CONF_CITY_NAME,
     CONF_FETCH_DETAILS,
@@ -65,6 +72,8 @@ class WeatherNekoCoordinator(TimestampDataUpdateCoordinator[WeatherNekoData]):
         self.forecast_days = int(
             entry.options.get(CONF_FORECAST_DAYS, DEFAULT_FORECAST_DAYS)
         )
+        self.alarm_levels = normalize_alarm_levels(entry.options.get(CONF_ALARM_LEVELS))
+        self.alarm_types = normalize_alarm_types(entry.options.get(CONF_ALARM_TYPES))
         self._last_alarms = ()
         interval = int(entry.options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL))
         super().__init__(
@@ -102,6 +111,12 @@ class WeatherNekoCoordinator(TimestampDataUpdateCoordinator[WeatherNekoData]):
             alarms = self._last_alarms
         else:
             self._last_alarms = alarms
+
+        alarms = tuple(
+            alarm
+            for alarm in alarms
+            if alarm_matches_filter(alarm, self.alarm_levels, self.alarm_types)
+        )
 
         return WeatherNekoData(
             current=snapshot.current,

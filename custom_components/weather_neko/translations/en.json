@@ -38,6 +38,8 @@
           "include_subregions": "Include subregion alarms",
           "fetch_details": "Fetch alarm details",
           "max_alerts": "Maximum alarms",
+          "alarm_levels": "Alarm levels",
+          "alarm_types": "Alarm types",
           "forecast_days": "Daily forecast days"
         },
         "data_description": {
@@ -45,6 +47,8 @@
           "include_subregions": "When disabled, only local and parent alarms are shown.",
           "fetch_details": "When disabled, only list titles and levels are used.",
           "max_alerts": "1 to 50, sorted by severity and issue time.",
+          "alarm_levels": "Create sensors only for the selected levels. Clear all to create no alarm sensors.",
+          "alarm_types": "Comma-separated type names, matched against the type name or title. Leave empty for all types.",
           "forecast_days": "1 to 5 days."
         }
       }

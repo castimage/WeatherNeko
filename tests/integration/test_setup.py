@@ -190,6 +190,58 @@ async def test_city_search_retries_district_without_suffix(monkeypatch):
     assert results[0].code == "101010200"
 
 
+async def test_alarm_filters_remove_sensor_on_reload(hass):
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="北京",
+        data={
+            "city_code": "101010100",
+            "city_name": "北京",
+            "province": "北京",
+            "admin_code": "11",
+        },
+        options={"alarm_levels": ["02"], "alarm_types": "道路"},
+        unique_id="101010100",
+    )
+    entry.add_to_hass(hass)
+
+    with (
+        patch(
+            "custom_components.weather_neko.spider.WeatherNekoClient.async_fetch_weather",
+            new=AsyncMock(return_value=_snapshot()),
+        ),
+        patch(
+            "custom_components.weather_neko.spider.WeatherNekoClient.async_fetch_alarms",
+            new=AsyncMock(return_value=(_alarm(),)),
+        ),
+    ):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        assert [
+            state
+            for state in hass.states.async_all("sensor")
+            if state.attributes.get("alert_id") == _alarm().identifier
+        ]
+
+        hass.config_entries.async_update_entry(
+            entry,
+            options={
+                **entry.options,
+                "alarm_levels": ["04"],
+            },
+        )
+        await hass.config_entries.async_reload(entry.entry_id)
+        await hass.async_block_till_done()
+
+    assert not [
+        state
+        for state in hass.states.async_all("sensor")
+        if state.attributes.get("alert_id") == _alarm().identifier
+    ]
+    weather = hass.states.async_all("weather")
+    assert weather[0].attributes["alarm_count"] == 0
+
+
 async def test_config_flow_creates_entry(hass):
     with patch(
         "custom_components.weather_neko.spider.WeatherNekoClient.async_search_city",
@@ -288,6 +340,8 @@ async def test_options_flow_reloads(hass):
                 "include_subregions": False,
                 "fetch_details": False,
                 "max_alerts": 5,
+                "alarm_levels": ["02", "03"],
+                "alarm_types": "道路, 暴雨",
                 "forecast_days": 3,
             },
         )
@@ -296,4 +350,6 @@ async def test_options_flow_reloads(hass):
 
     assert entry.options["scan_interval"] == 15
     assert entry.options["include_subregions"] is False
+    assert entry.options["alarm_levels"] == ["02", "03"]
+    assert entry.options["alarm_types"] == "道路, 暴雨"
     assert entry.state is ConfigEntryState.LOADED

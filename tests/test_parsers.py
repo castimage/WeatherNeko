@@ -6,6 +6,11 @@ from custom_components.weather_neko.admin import (
     alarm_matches,
     search_name_variants,
 )
+from custom_components.weather_neko.alarm_filters import (
+    alarm_matches_filter,
+    normalize_alarm_levels,
+    normalize_alarm_types,
+)
 from custom_components.weather_neko.parsers import (
     condition_from_code,
     condition_from_text,
@@ -166,6 +171,31 @@ def test_alarm_matches() -> None:
     assert alarm_matches("110105", "1101", True)
     assert not alarm_matches("110105", "1101", False)
     assert alarm_matches("610300", "610326", False)
+
+
+def test_alarm_filters_by_level_and_type() -> None:
+    text = (
+        'var alarminfo={"count":"1","data":[["山西省忻州市宁武县",'
+        '"101101007-20261211180300-1402.html","112.31","39",'
+        '"14092541600000_20261211180300","14092541600000_20261206152100",'
+        '"山西省忻州市宁武县发布道路结冰黄色预警信号"]]}'
+    )
+    alarm = parse_alarm_list(text, TZ)[0]
+
+    assert normalize_alarm_levels(None) == ("01", "02", "03", "04", "05")
+    assert normalize_alarm_levels(["04", "02"]) == ("02", "04")
+    assert normalize_alarm_levels([]) == ()
+    assert normalize_alarm_types("道路结冰, 暴雨，大风; 道路结冰") == (
+        "道路结冰",
+        "暴雨",
+        "大风",
+    )
+
+    assert alarm_matches_filter(alarm, ("02",), ())
+    assert alarm_matches_filter(alarm, ("02",), ("道路",))
+    assert not alarm_matches_filter(alarm, ("04",), ())
+    assert not alarm_matches_filter(alarm, (), ())
+    assert not alarm_matches_filter(alarm, ("02",), ("暴雨",))
 
 
 def test_condition_and_wind_helpers() -> None:
