@@ -11,6 +11,7 @@ from typing import Any, Self
 import httpx
 
 from .admin import AdminIndex, alarm_matches, search_name_variants
+from .alarm_filters import alarm_matches_filter
 from .const import (
     ALARM_LIST_URL,
     DAILY_FORECAST_URL,
@@ -229,6 +230,8 @@ class WeatherNekoClient:
         max_alerts: int,
         admin_index: AdminIndex | None,
         now: datetime,
+        alarm_levels: tuple[str, ...] | None = None,
+        alarm_types: tuple[str, ...] = (),
     ) -> tuple[Alarm, ...]:
         """Fetch and filter national alarms for one city."""
         text = await self._get(ALARM_LIST_URL, params={"_": _stamp(now)})
@@ -243,6 +246,10 @@ class WeatherNekoClient:
                 if not alarm_matches(alarm.admin_code, user_code, include_subregions):
                     continue
             elif user_name and user_name not in alarm.region_name:
+                continue
+            if alarm_levels is not None and not alarm_matches_filter(
+                alarm, alarm_levels, alarm_types
+            ):
                 continue
             selected.append(alarm)
 

@@ -6,11 +6,12 @@ import asyncio
 import logging
 from collections.abc import Callable
 
-from homeassistant.components.sensor import SensorEntity
+from homeassistant.components.sensor import SensorEntity, SensorStateClass
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
+from .alarm_summary import alarm_summary_attributes
 from .const import ALARM_LEVEL_ICONS, DOMAIN
 from .coordinator import WeatherNekoCoordinator
 from .entity import WeatherNekoEntity
@@ -25,11 +26,45 @@ async def async_setup_entry(
     entry: ConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    """Set up the dynamic alarm sensor manager."""
+    """Set up the stable alarm count and dynamic alarm sensors."""
     coordinator: WeatherNekoCoordinator = entry.runtime_data.coordinator
+    async_add_entities([AlarmCountSensor(coordinator)])
     manager = AlarmEntityManager(hass, coordinator, async_add_entities)
     entry.async_on_unload(manager.async_stop)
     manager.async_start()
+
+
+class AlarmCountSensor(WeatherNekoEntity, SensorEntity):
+    """Stable count of alarms after the configured filters."""
+
+    _attr_should_poll = False
+    _attr_entity_registry_enabled_default = True
+    _attr_name = "预警数量"
+    _attr_state_class = SensorStateClass.MEASUREMENT
+
+    def __init__(self, coordinator: WeatherNekoCoordinator) -> None:
+        super().__init__(coordinator)
+        self._attr_unique_id = f"{DOMAIN}_{coordinator.city_code}_alarm_count"
+
+    @property
+    def native_value(self) -> int:
+        """Return the number of active filtered alarms."""
+        data = self.coordinator.data
+        return len(data.alarms) if data else 0
+
+    @property
+    def icon(self) -> str:
+        """Return a level-specific icon while alarms are active."""
+        data = self.coordinator.data
+        if not data or not data.alarms:
+            return "mdi:shield-check-outline"
+        return "mdi:alert-circle-outline"
+
+    @property
+    def extra_state_attributes(self) -> dict[str, object]:
+        """Return the same automation summary as the binary sensor."""
+        data = self.coordinator.data
+        return alarm_summary_attributes(data.alarms if data else ())
 
 
 class AlarmEntityManager:

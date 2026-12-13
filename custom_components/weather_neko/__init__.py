@@ -38,7 +38,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         )
         await hass.config_entries.async_forward_entry_setups(
             entry,
-            [Platform.WEATHER, Platform.SENSOR],
+            [Platform.WEATHER, Platform.SENSOR, Platform.BINARY_SENSOR],
         )
     except Exception:
         await client.close()
@@ -52,7 +52,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     unloaded = await hass.config_entries.async_unload_platforms(
         entry,
-        [Platform.WEATHER, Platform.SENSOR],
+        [Platform.WEATHER, Platform.SENSOR, Platform.BINARY_SENSOR],
     )
     runtime = getattr(entry, "runtime_data", None)
     if unloaded and runtime is not None:

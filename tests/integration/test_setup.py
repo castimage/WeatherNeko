@@ -142,6 +142,22 @@ async def test_setup_creates_weather_and_alarm_sensor(hass):
     assert alarms[0].state == "黄色"
     assert alarms[0].attributes["type"] == "道路结冰"
 
+    binary = hass.states.async_all("binary_sensor")
+    assert len(binary) == 1
+    assert binary[0].state == "on"
+    assert binary[0].attributes["alarm_count"] == 1
+    assert binary[0].attributes["highest_level"] == "黄色"
+    assert binary[0].attributes["alarm_types"] == ["道路结冰"]
+
+    counts = [
+        state
+        for state in hass.states.async_all("sensor")
+        if state.attributes.get("alarm_count") == 1
+        and "alert_id" not in state.attributes
+    ]
+    assert len(counts) == 1
+    assert counts[0].state == "1"
+
     data = entry.runtime_data.coordinator.data
     entry.runtime_data.coordinator.async_set_updated_data(
         WeatherNekoData(
@@ -162,6 +178,9 @@ async def test_setup_creates_weather_and_alarm_sensor(hass):
         for state in hass.states.async_all("sensor")
         if state.attributes.get("alert_id") == _alarm().identifier
     ]
+    binary = hass.states.async_all("binary_sensor")
+    assert binary[0].state == "off"
+    assert binary[0].attributes["alarm_count"] == 0
 
     assert await hass.config_entries.async_unload(entry.entry_id)
     await hass.async_block_till_done()
@@ -240,6 +259,9 @@ async def test_alarm_filters_remove_sensor_on_reload(hass):
     ]
     weather = hass.states.async_all("weather")
     assert weather[0].attributes["alarm_count"] == 0
+    binary = hass.states.async_all("binary_sensor")
+    assert binary[0].state == "off"
+    assert binary[0].attributes["alarm_count"] == 0
 
 
 async def test_config_flow_creates_entry(hass):

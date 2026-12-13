@@ -46,8 +46,8 @@
           "scan_interval": "5 to 120 minutes, default 10.",
           "include_subregions": "When disabled, only local and parent alarms are shown.",
           "fetch_details": "When disabled, only list titles and levels are used.",
-          "max_alerts": "1 to 50, sorted by severity and issue time.",
-          "alarm_levels": "Create sensors only for the selected levels. Clear all to create no alarm sensors.",
+          "max_alerts": "1 to 50, filtered by level/type first, then sorted by severity and issue time.",
+          "alarm_levels": "Create per-alert sensors only for the selected levels. Clear all to keep the stable switch/count at off/0.",
           "alarm_types": "Comma-separated type names, matched against the type name or title. Leave empty for all types.",
           "forecast_days": "1 to 15 days."
         }

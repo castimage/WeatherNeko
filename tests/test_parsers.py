@@ -1,3 +1,4 @@
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -11,6 +12,7 @@ from custom_components.weather_neko.alarm_filters import (
     normalize_alarm_levels,
     normalize_alarm_types,
 )
+from custom_components.weather_neko.alarm_summary import alarm_summary_attributes
 from custom_components.weather_neko.parsers import (
     condition_from_code,
     condition_from_text,
@@ -229,6 +231,29 @@ def test_alarm_filters_by_level_and_type() -> None:
     assert not alarm_matches_filter(alarm, ("04",), ())
     assert not alarm_matches_filter(alarm, (), ())
     assert not alarm_matches_filter(alarm, ("02",), ("暴雨",))
+
+
+def test_alarm_summary_uses_highest_level() -> None:
+    text = (
+        'var alarminfo={"count":"1","data":[["山西省忻州市宁武县",'
+        '"101101007-20261211180300-1402.html","112.31","39",'
+        '"14092541600000_20261211180300","14092541600000_20261206152100",'
+        '"山西省忻州市宁武县发布道路结冰黄色预警信号"]]}'
+    )
+    yellow = parse_alarm_list(text, TZ)[0]
+    red = replace(
+        yellow,
+        identifier="red",
+        level_code="04",
+        level_name="红色",
+        title="山西省忻州市宁武县发布道路结冰红色预警信号",
+    )
+    summary = alarm_summary_attributes((yellow, red))
+    assert summary["alarm_count"] == 2
+    assert summary["highest_level"] == "红色"
+    assert summary["highest_level_code"] == "04"
+    assert summary["alarm_types"] == ["道路结冰"]
+    assert summary["alarms"][1]["id"] == "red"
 
 
 def test_condition_and_wind_helpers() -> None:

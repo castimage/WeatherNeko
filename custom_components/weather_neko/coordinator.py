@@ -105,6 +105,8 @@ class WeatherNekoCoordinator(TimestampDataUpdateCoordinator[WeatherNekoData]):
                 self.max_alerts,
                 self.admin_index,
                 now,
+                self.alarm_levels,
+                self.alarm_types,
             )
         except WeatherNekoError as err:
             _LOGGER.warning("Alarm update failed for %s: %s", self.city_name, err)
