@@ -63,8 +63,11 @@ class WeatherNekoClient:
             headers={
                 "User-Agent": USER_AGENT,
                 "Referer": REFERER,
-                "Accept": "text/html,application/json,*/*",
+                "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
                 "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
+                "Sec-Fetch-Dest": "script",
+                "Sec-Fetch-Mode": "no-cors",
+                "Sec-Fetch-Site": "same-site",
             },
             timeout=httpx.Timeout(REQUEST_TIMEOUT),
             follow_redirects=True,
@@ -85,6 +88,8 @@ class WeatherNekoClient:
             await self._session.aclose()
 
     async def _get(self, url: str, params: dict[str, Any] | None = None) -> str:
+        if "d1.weather.com.cn" in url and params:
+            params = {k: v for k, v in params.items() if k != "_"}
         last_error: Exception | None = None
         for attempt in range(REQUEST_RETRIES):
             try:
