@@ -16,6 +16,7 @@ from .alarm_filters import alarm_matches_filter
 from .const import (
     ALARM_LIST_URL,
     DAILY_FORECAST_URL,
+    DINGZHI_URL,
     FORECAST_URL,
     HOURLY_FORECAST_URL,
     INDEX_URL,
@@ -42,6 +43,7 @@ from .parsers import (
     parse_alarm_detail,
     parse_alarm_list,
     parse_city_search,
+    parse_dingzhi_alarms,
     parse_hour3data,
     parse_hourly_180h,
     parse_minutely,
@@ -317,6 +319,25 @@ class WeatherNekoClient:
             reverse=True,
         )
         selected = selected[:max_alerts]
+
+        if user_code:
+            try:
+                text_dz = await self._get(
+                    DINGZHI_URL.format(code=user_code),
+                    params={"_": _stamp(now)},
+                )
+                contents = parse_dingzhi_alarms(text_dz)
+                if contents:
+                    selected = [
+                        replace(
+                            alarm,
+                            content=contents.get(alarm.identifier) or alarm.content,
+                        )
+                        for alarm in selected
+                    ]
+            except WeatherNekoConnectionError as err:
+                _LOGGER.debug("Dingzhi alarm content unavailable: %s", err)
+                
         if fetch_details:
             selected = await self._fetch_details(selected, now)
         return tuple(
