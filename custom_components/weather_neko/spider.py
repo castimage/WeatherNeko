@@ -15,6 +15,7 @@ from .admin import AdminIndex, alarm_matches, search_name_variants
 from .alarm_filters import alarm_matches_filter
 from .const import (
     ALARM_LIST_URL,
+    CITY_REFERER_URL,
     DAILY_FORECAST_URL,
     FORECAST_URL,
     HOURLY_FORECAST_URL,
@@ -54,18 +55,26 @@ from .parsers import (
 
 _LOGGER = logging.getLogger(__name__)
 
+# weather.com.cn's WAF rejects requests that lack Fetch Metadata headers with
+# HTTP 403 / Forbid_code 120000.  Script-style Fetch Metadata is accepted by
+# both the d1 JSON/JS endpoints and the www forecast pages.
+DEFAULT_HEADERS = {
+    "User-Agent": USER_AGENT,
+    "Referer": REFERER,
+    "Accept": "text/html,application/json,*/*",
+    "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
+    "Sec-Fetch-Dest": "script",
+    "Sec-Fetch-Mode": "no-cors",
+    "Sec-Fetch-Site": "same-site",
+}
+
 
 class WeatherNekoClient:
     """HTTP client and response parser facade."""
 
     def __init__(self, session: httpx.AsyncClient | None = None) -> None:
         self._session = session or httpx.AsyncClient(
-            headers={
-                "User-Agent": USER_AGENT,
-                "Referer": REFERER,
-                "Accept": "text/html,application/json,*/*",
-                "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
-            },
+            headers=DEFAULT_HEADERS,
             timeout=httpx.Timeout(REQUEST_TIMEOUT),
             follow_redirects=True,
         )
@@ -84,11 +93,16 @@ class WeatherNekoClient:
         if self._owns_session:
             await self._session.aclose()
 
-    async def _get(self, url: str, params: dict[str, Any] | None = None) -> str:
+    async def _get(
+        self,
+        url: str,
+        params: dict[str, Any] | None = None,
+        headers: dict[str, str] | None = None,
+    ) -> str:
         last_error: Exception | None = None
         for attempt in range(REQUEST_RETRIES):
             try:
-                response = await self._session.get(url, params=params)
+                response = await self._session.get(url, params=params, headers=headers)
                 response.raise_for_status()
                 content_type = response.headers.get("content-type", "")
                 if "charset" in content_type.lower():
@@ -128,7 +142,11 @@ class WeatherNekoClient:
     ) -> CurrentWeather:
         """Fetch current conditions for config flow validation."""
         moment = now or datetime.now().astimezone()
-        text = await self._get(SK_URL.format(code=code), params={"_": _stamp(moment)})
+        text = await self._get(
+            SK_URL.format(code=code),
+            params={"_": _stamp(moment)},
+            headers={"Referer": CITY_REFERER_URL.format(code=code)},
+        )
         current = parse_sk_2d(text, moment)
         if not current.city_name and current.temperature is None:
             raise WeatherNekoParseError("empty current weather")
@@ -184,12 +202,29 @@ class WeatherNekoClient:
         forecast_days: int,
     ) -> WeatherSnapshot:
         """Fetch current conditions, daily and hourly forecasts."""
+        city_headers = {"Referer": CITY_REFERER_URL.format(code=code)}
         results = await asyncio.gather(
-            self._get(SK_URL.format(code=code), params={"_": _stamp(now)}),
-            self._get(INDEX_URL.format(code=code), params={"_": _stamp(now)}),
-            self._get(FORECAST_URL.format(code=code)),
-            self._get(DAILY_FORECAST_URL.format(code=code), params={"_": _stamp(now)}),
-            self._get(HOURLY_FORECAST_URL.format(code=code), params={"_": _stamp(now)}),
+            self._get(
+                SK_URL.format(code=code),
+                params={"_": _stamp(now)},
+                headers=city_headers,
+            ),
+            self._get(
+                INDEX_URL.format(code=code),
+                params={"_": _stamp(now)},
+                headers=city_headers,
+            ),
+            self._get(FORECAST_URL.format(code=code), headers=city_headers),
+            self._get(
+                DAILY_FORECAST_URL.format(code=code),
+                params={"_": _stamp(now)},
+                headers=city_headers,
+            ),
+            self._get(
+                HOURLY_FORECAST_URL.format(code=code),
+                params={"_": _stamp(now)},
+                headers=city_headers,
+            ),
             return_exceptions=True,
         )
         sk_result, index_result, page_result, daily_result, hourly_result = results
