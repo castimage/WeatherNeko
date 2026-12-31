@@ -40,6 +40,7 @@ STATION_URL = "https://d7.weather.com.cn/geong/v1/api"
 # carries the two-hour precipitation timeline.
 MINUTELY_URL = "http://mpf.weather.com.cn/mpf_v3/webgis/minute"
 ALARM_LIST_URL = "https://product.weather.com.cn/alarm/grepalarm_cn.php"
+DINGZHI_URL = "https://d1.weather.com.cn/dingzhi/{code}.html"
 ALARM_DETAIL_URL = "https://product.weather.com.cn/alarm/webdata/{name}"
 SEARCH_URL = "https://toy1.weather.com.cn/search"
 

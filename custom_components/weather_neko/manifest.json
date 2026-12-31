@@ -5,7 +5,7 @@
     "weather_alerts.forecasts",
     "weather_alerts.public_warnings"
   ],
-  "codeowners": ["@castimage"],
+  "codeowners": ["@cqu-william"],
   "config_flow": true,
   "dependencies": [],
   "documentation": "https://github.com/castimage/WeatherNeko",

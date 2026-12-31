@@ -16,6 +16,7 @@ from .alarm_filters import alarm_matches_filter
 from .const import (
     ALARM_LIST_URL,
     DAILY_FORECAST_URL,
+    DINGZHI_URL,
     FORECAST_URL,
     HOURLY_FORECAST_URL,
     INDEX_URL,
@@ -42,6 +43,7 @@ from .parsers import (
     parse_alarm_detail,
     parse_alarm_list,
     parse_city_search,
+    parse_dingzhi_alarms,
     parse_hour3data,
     parse_hourly_180h,
     parse_minutely,
@@ -63,8 +65,11 @@ class WeatherNekoClient:
             headers={
                 "User-Agent": USER_AGENT,
                 "Referer": REFERER,
-                "Accept": "text/html,application/json,*/*",
+                "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
                 "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
+                "Sec-Fetch-Dest": "script",
+                "Sec-Fetch-Mode": "no-cors",
+                "Sec-Fetch-Site": "same-site",
             },
             timeout=httpx.Timeout(REQUEST_TIMEOUT),
             follow_redirects=True,
@@ -85,6 +90,8 @@ class WeatherNekoClient:
             await self._session.aclose()
 
     async def _get(self, url: str, params: dict[str, Any] | None = None) -> str:
+        if "d1.weather.com.cn" in url and params:
+            params = {k: v for k, v in params.items() if k != "_"}
         last_error: Exception | None = None
         for attempt in range(REQUEST_RETRIES):
             try:
@@ -312,6 +319,25 @@ class WeatherNekoClient:
             reverse=True,
         )
         selected = selected[:max_alerts]
+
+        if user_code:
+            try:
+                text_dz = await self._get(
+                    DINGZHI_URL.format(code=user_code),
+                    params={"_": _stamp(now)},
+                )
+                contents = parse_dingzhi_alarms(text_dz)
+                if contents:
+                    selected = [
+                        replace(
+                            alarm,
+                            content=contents.get(alarm.identifier) or alarm.content,
+                        )
+                        for alarm in selected
+                    ]
+            except WeatherNekoConnectionError as err:
+                _LOGGER.debug("Dingzhi alarm content unavailable: %s", err)
+                
         if fetch_details:
             selected = await self._fetch_details(selected, now)
         return tuple(

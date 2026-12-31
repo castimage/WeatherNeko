@@ -573,6 +573,24 @@ def parse_alarm_list(
         )
     return tuple(result)
 
+def parse_dingzhi_alarms(text: str) -> dict[str, str]:
+    """Parse alarmDZ from the dingzhi page and return {identifier: content}."""
+    payload = load_js_json(text, "alarmDZ")
+    if not isinstance(payload, dict):
+        return {}
+    rows = payload.get("w")
+    if not isinstance(rows, list):
+        return {}
+    result: dict[str, str] = {}
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        identifier = _clean_text(row.get("w16"))
+        content = _clean_text(row.get("w9"))
+        if identifier and content:
+            result[identifier] = content
+    return result
+
 
 def parse_alarm_detail(
     text: str,
@@ -607,7 +625,7 @@ def parse_alarm_detail(
         level_name=level_name,
         issued_at=issued_at,
         expires_at=expires_at,
-        content=_clean_text(payload.get("ISSUECONTENT")),
+        content=_clean_text(payload.get("ISSUECONTENT")) or base.content,
         url=base.url,
         longitude=base.longitude,
         latitude=base.latitude,
