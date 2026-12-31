@@ -50,6 +50,7 @@ def alarm_summary_attributes(alarms: tuple[Alarm, ...]) -> dict[str, object]:
                 "expires_at": (
                     item.expires_at.isoformat() if item.expires_at else None
                 ),
+                "content": item.content,
                 "url": item.url,
             }
             for item in alarms
