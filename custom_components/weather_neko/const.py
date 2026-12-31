@@ -2,7 +2,7 @@
 
 DOMAIN = "weather_neko"
 NAME = "WeatherNeko"
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 
 CONF_CITY_CODE = "city_code"
 CONF_CITY_NAME = "city_name"
